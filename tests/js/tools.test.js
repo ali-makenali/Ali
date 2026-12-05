@@ -1,0 +1,30 @@
+const T=require('../../app/src/main/assets/barbarg-tools.js');
+const fs=require('fs'); process.chdir(__dirname); const assert=require('assert');
+const [a,b,c,d]=fs.readFileSync('codes.txt','utf8').split('\n');
+let pass=0; const ok=(n,f)=>{try{f();pass++;console.log('PASS',n)}catch(e){console.log('FAIL',n,e.message);process.exitCode=1}};
+(async()=>{
+ok('valid codes',()=>{assert(T.isValidNationalCode(a));assert(T.isValidNationalCode(b));assert(T.isValidNationalCode('۱۲۳۴۵۶۷۸۹'+a[9]))});
+ok('invalid codes',()=>{assert(!T.isValidNationalCode('1111111111'));assert(!T.isValidNationalCode('12345'));assert(!T.isValidNationalCode(a.slice(0,9)+((+a[9]+1)%10)))});
+ok('mobile',()=>{assert.strictEqual(T.normalizeMobile('9121234567'),'09121234567');assert.strictEqual(T.normalizeMobile('+989121234567'),'09121234567');assert.strictEqual(T.normalizeMobile('00989121234567'),'09121234567');assert(!T.isValidMobile('0912123'))});
+const buf=fs.readFileSync('drivers.xlsx');
+const rows=await T.parseXlsx(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length));
+ok('xlsx rows',()=>{assert.strictEqual(rows.length,8);assert.strictEqual(rows[0][1],'کد ملی');assert.strictEqual(rows[1][0],'علی رضایی');assert.strictEqual(rows[7][0],'علی & <رضا>')});
+const m=T.mapDriverRows(rows,[]);
+ok('map result',()=>{
+  console.log(' accepted',m.records.map(x=>x.line+':'+x.rec.d_name+':'+x.rec.d_national+':'+x.rec.d_phone+(x.warnings.length?' ['+x.warnings+']':'')));
+  console.log(' rejected',m.rejected.map(x=>x.line+':'+x.reason));
+  assert.strictEqual(m.records.length,4); assert.strictEqual(m.rejected.length,3);
+  assert(m.records.some(x=>x.rec.d_national===b && x.warnings.length));
+  assert(m.rejected.some(x=>/تکراری در همین فایل/.test(x.reason)));
+  assert(m.records.some(x=>x.rec.d_name==='حسن کریمی' && x.rec.d_national===c && x.rec.d_phone==='09123456789'));
+});
+const m2=T.mapDriverRows(rows,[a]);
+ok('existing dup',()=>{assert(m2.rejected.some(x=>/قبلاً ذخیره/.test(x.reason)))});
+const csv=T.parseCsv(fs.readFileSync('drivers.csv','utf8'));
+ok('csv',()=>{assert.strictEqual(csv.length,3);assert.strictEqual(csv[2][0],'نام, با ویرگول');const mm=T.mapDriverRows(csv,[]);assert.strictEqual(mm.records.length,2)});
+ok('missing columns',()=>{const mm=T.mapDriverRows([['x','y']],[]);assert(mm.missingColumns.length===3)});
+const bol={DriverNationalCode:a,DriverName:'x',SenderName:'s',RecieverName:'r',SenderMobile:'09121234567',RecieverMobile:'09131234567',LoadingPlaceAddress:'A',OffLoadingPlaceAddress:'B',GoodName:'ماسه',Goods:{BOLGoodCnt:[{WeightKg:'20000'}]},Freightage:'5000000',TransportDate:'1405/09/15',TransportTime:'08:30'};
+ok('bol valid',()=>{assert.deepStrictEqual(T.validateBol(bol).errors,[])});
+ok('bol invalid',()=>{const r=T.validateBol(Object.assign({},bol,{DriverNationalCode:'1234567890',SenderMobile:'1',Goods:{BOLGoodCnt:[{WeightKg:'0'}]},TransportDate:'2020/01/01'}));console.log(' ',r.errors);assert(r.errors.length>=4)});
+console.log(pass+' passed');
+})();
