@@ -1,0 +1,9 @@
+*.iml
+local.properties
+.idea/
+.DS_Store
+build/
+**/build/
+app/release/
+*.jks
+*.keystore
