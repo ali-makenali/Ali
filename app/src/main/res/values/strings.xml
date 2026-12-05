@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">دستیار باربرگ ۲.۲</string>
+    <string name="title_main">دستیار باربرگ شهری</string>
+    <string name="subtitle_main">داشبورد مدیریت اطلاعات حمل</string>
+    <string name="hint_fleet">نام ناوگان</string>
+    <string name="btn_add">افزودن ناوگان</string>
+    <string name="empty_fleets">هنوز ناوگانی اضافه نشده است.</string>
+    <string name="status_line">داشبورد محلی آماده است. ثبت نهایی سند باید از مسیر رسمی و با اطلاعات معتبر انجام شود.</string>
+    <string name="accessibility_description">فقط داخل اپ رسمی باربرگ، فرم‌ها را از روی اطلاعات ذخیره‌شده تکمیل می‌کند. ورود نهایی (کپچا) و تأیید و صدور نهایی را خودتان انجام می‌دهید.</string>
+</resources>
