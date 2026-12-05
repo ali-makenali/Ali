@@ -1,0 +1,60 @@
+name: Build Barbarg APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # The repository has no Gradle wrapper, and the runner's preinstalled Gradle may be newer than
+      # what Android Gradle Plugin 8.7.3 supports, so Gradle 8.9 is pinned explicitly.
+      # TODO: pin this action to a commit SHA like the other actions.
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: JavaScript tests (validation, CSV/Excel import)
+        run: node tests/js/tools.test.js
+
+      - name: Lint
+        continue-on-error: true   # report only; a lint finding must not block the APK
+        run: gradle --no-daemon :app:lintDebug
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+      - name: Unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Assemble Debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: barbarg-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 90
