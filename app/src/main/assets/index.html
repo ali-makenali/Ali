@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d7880">
+<title>دستیار باربرگ شهری</title>
+<style>
+:root{--teal:#087981;--blue:#42a5e8;--orange:#f47a3a;--bg:#eef7f7;--danger:#d9534f;--ok:#16835d}
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:linear-gradient(180deg,#62b6c0,#eef7f7 35%);color:#18222a}
+header{padding:28px 18px 22px;text-align:center;color:#fff}
+header h1{margin:0;font-size:25px} header p{margin:8px 0 0;font-size:13px;opacity:.95}
+main{max-width:650px;margin:auto;padding:0 14px 90px}
+.card{background:#fff;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 8px 25px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:14px 12px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:var(--teal);color:#fff}.secondary{background:#e8f5f6;color:var(--teal);border:1px solid var(--teal)}
+.warn{background:#fff1ea;color:#b84e16}.danger{background:#fdeaea;color:var(--danger)}
+h2{font-size:19px;margin:0 0 14px;color:var(--teal)}h3{margin:16px 0 8px;font-size:16px}
+label{display:block;margin:10px 0 5px;font-size:13px;color:#4b5960}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid #6b9da0;border-radius:11px;font-size:16px;background:#fff}
+textarea{min-height:75px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:5px}.tab{white-space:nowrap;padding:10px 13px;border-radius:20px;background:#fff;border:1px solid #c7e1e3;color:#176d73;font-size:13px}.tab.active{background:var(--teal);color:#fff}
+.section{display:none}.section.active{display:block}.item{padding:12px;border:1px solid #d8e6e7;border-radius:12px;margin:8px 0;background:#fbfdfd}
+.small{font-size:12px;color:#68757c}.status{padding:10px;border-radius:10px;margin:8px 0;font-size:14px}.ok{background:#e8f7ef;color:#176d4d}.bad{background:#fdecec;color:#9b3030}.note{background:#fff7dc;color:#795e11}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modalbox{background:#fff;width:min(540px,100%);max-height:88vh;overflow:auto;border-radius:20px;padding:20px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffee;border-top:1px solid #ddd;padding:10px 14px;display:flex;gap:8px;justify-content:center}
+footer button{font-size:13px;padding:10px}
+@media(max-width:430px){.grid,.row{grid-template-columns:1fr}.card{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🤖 دستیار باربرگ شهری</h1>
+<button class="secondary" onclick="openOfficialBarbarg()">بازکردن اپلیکیشن رسمی باربرگ</button>
+<button class="secondary" onclick="enableAutomation()">فعال‌سازی تکمیل خودکار</button>
+<p>مدیریت اطلاعات حمل واقعی • آماده‌سازی فرم • بررسی خطا • تأیید نهایی</p>
+</header>
+
+<main>
+<div id="vehicleDataCache" hidden><input type="hidden" id="v_capacity"><input type="hidden" id="v_type"><input type="hidden" id="v_ins"><input type="hidden" id="v_active"></div>
+<div class="tabs">
+<button class="tab active" data-s="home">🏠 خانه</button>
+<button class="tab" data-s="driver">👤 راننده</button>
+<button class="tab" data-s="cargo">📦 بار</button>
+<button class="tab" data-s="route">📍 مسیر</button><button class="tab" data-s="issue">🧾 صدور باربرگ</button>
+</div>
+
+<section id="home" class="section active">
+<div class="card"><h2>داشبورد عملیات</h2><div class="grid"><div class="item"><b>آخرین کد رهگیری</b><div id="dashboardTrace">هنوز ثبت نشده</div></div><div class="item"><b>وضعیت ارتباط</b><div id="dashboardApi">احراز هویت هنگام صدور انجام می‌شود</div></div></div><div id="dashboardHistory"></div></div><div class="card"><h2>🧾 سوابق صدور و کد رهگیری</h2><p class="small">یک صدور فقط وقتی «ثبت‌شده» است که کد رهگیری را از اپ رسمی دیده و اینجا ثبت کرده باشید. صدور تکراری با همان مشخصات مسدود می‌شود.</p><div id="attemptsBox"></div><details><summary>گزارش عیب‌یابی صفحه اپ رسمی</summary><p class="small">اگر منو یا مرحله‌ای باز نشد، این گزارش را بررسی (اطلاعات شخصی را حذف) و ارسال کنید.</p><button class="secondary" onclick="showDiagnostics()">نمایش گزارش</button><textarea id="diagBox" readonly rows="8" style="width:100%;margin-top:6px"></textarea></details></div><div class="card"><h2>شروع حمل جدید</h2>
+<p class="small">اطلاعات راننده، بار و مسیر را ثبت کن؛ مشخصات خودرو از ناوگان ذخیره‌شده خوانده می‌شود. برنامه قبل از مرحله نهایی همه موارد را بررسی می‌کند.</p>
+<div class="grid">
+<button class="secondary" onclick="go('driver')">👤 اطلاعات راننده</button>
+<button class="secondary" onclick="go('cargo')">📦 اطلاعات بار</button>
+<button class="secondary" onclick="go('route')">📍 مبدأ و مقصد</button>
+</div></div>
+<div class="card"><h2>⚠️ نکته مهم</h2><div class="status note">این ابزار فقط برای مدیریت و آماده‌سازی اطلاعات مربوط به <b>حمل واقعی</b> طراحی شده است. صدور یا ثبت نهایی باید توسط شما و از مسیر مجاز سامانه انجام شود.</div></div>
+</section>
+
+<div id="vehicleDataStore" hidden><input id="v_capacity"><select id="v_type"></select><select id="v_ins"></select><select id="v_active"></select><div id="vmsg"></div><div id="vehicleList"></div></div>
+
+<section id="driver" class="section"><div class="card"><h2>👤 مشخصات راننده</h2>
+<label>نام و نام خانوادگی</label><input id="d_name">
+<div class="row"><div><label>کد ملی راننده</label><input id="d_national" inputmode="numeric" maxlength="10"></div><div><label>شماره همراه</label><input id="d_phone" inputmode="numeric"></div></div>
+<div id="sharedPasswordBox">
+<label>رمز مشترک همه رانندگان در سامانه باربرگ (فقط یک‌بار)</label><input id="shared_password" type="password" autocomplete="new-password" placeholder="رمز مشترک رانندگان">
+<div class="status note">این رمز فقط یک‌بار دریافت و به‌صورت رمزنگاری‌شده در حافظه امن همین گوشی ذخیره می‌شود و برای تمام رانندگان استفاده خواهد شد.</div>
+</div>
+<label>وضعیت اشتغال</label><select id="d_job"><option value="">انتخاب کنید</option><option>دارد</option><option>ندارد</option></select>
+<label>رتبه (در صورت وجود)</label><input id="d_rank">
+<button class="primary" onclick="saveDriver()">ذخیره راننده</button><div id="dmsg"></div><h3>فهرست رانندگان ذخیره‌شده</h3><div id="driverList"></div></div><div class="card"><h2>📥 ورود گروهی از Excel / CSV</h2><p class="small">ردیف اول باید عنوان ستون‌ها باشد: «نام و نام خانوادگی»، «کد ملی»، «شماره همراه» (اختیاری: «پلاک»، «ظرفیت»، «نوع بارگیر»). کد ملی و موبایل بررسی می‌شوند و موارد تکراری یا نامعتبر قبل از ذخیره نشان داده می‌شوند.</p><input type="file" id="importFile" accept=".xlsx,.csv,.txt" onchange="onImportFile(event)"><div id="importPreview"></div><button class="primary" id="importCommit" style="display:none" onclick="commitImport()">ذخیره رانندگان معتبر</button></div></section>
+
+<section id="cargo" class="section"><div class="card"><h2>📦 مشخصات کالا</h2>
+<label>نام کالا</label><input id="c_name" placeholder="مثال: ماسه">
+<label>نوع بسته‌بندی</label><input id="c_pack" placeholder="مثال: فله">
+<div class="row"><div><label>وزن خالص (کیلوگرم)</label><input id="c_weight" inputmode="decimal" placeholder="مثال: 20000"></div><div><label>مقدار / تعداد بسته</label><input id="c_count" inputmode="decimal" placeholder="مثال: 1"></div></div>
+<label>ارزش تقریبی کالا (ریال)</label><input id="c_value" inputmode="numeric"><label>نوع کالا (فهرست رسمی UTCMS)</label><select id="api_good_id"><option value="">پس از اتصال بارگذاری می‌شود</option></select><label>گروه کالا</label><select id="api_good_type"><option value="">پس از اتصال بارگذاری می‌شود</option></select><label>نوع بسته‌بندی</label><select id="api_packing_id"><option value="">پس از اتصال بارگذاری می‌شود</option></select><label>هزینه بیمه (ریال)</label><input id="api_insurance" inputmode="numeric" value="0">
+<label>توضیحات</label><textarea id="c_note"></textarea>
+<button class="primary" onclick="saveCargo()">ذخیره اطلاعات بار</button><div id="cmsg"></div></div></section>
+
+<section id="route" class="section"><div class="card"><h2>📍 اطلاعات بارنامه حقیقی</h2>
+<label>نوع بارنامه</label><select id="bol_nature"><option value="real" selected>بارنامه حقیقی</option></select>
+<div id="senderStep"><h3>مرحله ۱: نوع و مشخصات فرستنده</h3><label>نوع فرستنده</label><select id="s_type"><option value="1" selected>حقیقی</option><option value="2">حقوقی</option></select><label>نام</label><input id="s_name"><label>نام خانوادگی</label><input id="s_family"><label>کد ملی فرستنده</label><input id="s_national" inputmode="numeric" maxlength="10"><label>شماره همراه</label><input id="s_phone" inputmode="tel"><label>نشانی فرستنده</label><textarea id="s_address"></textarea><button type="button" class="secondary" onclick="showReceiverStep()">تکمیل فرستنده و ادامه به گیرنده</button></div>
+<div id="receiverStep" style="display:none"><h3>مرحله ۲: نوع و مشخصات گیرنده</h3><label>نوع گیرنده</label><select id="r_type"><option value="1" selected>حقیقی</option><option value="2">حقوقی</option></select><label>نام</label><input id="r_name"><label>نام خانوادگی</label><input id="r_family"><label>کد ملی گیرنده</label><input id="r_national" inputmode="numeric" maxlength="10"><label>شماره همراه</label><input id="r_phone" inputmode="tel"><label>نشانی گیرنده</label><textarea id="r_address"></textarea><button type="button" class="secondary" onclick="showSenderStep()">بازگشت به مشخصات فرستنده</button><button type="button" class="primary" onclick="showRouteStep()">تکمیل گیرنده و ادامه به مسیر</button></div>
+<div id="routeStep" style="display:none"><h3>مرحله ۳: مسیر حمل</h3>
+<div class="row"><div><label>مبدأ</label><input id="rt_origin"></div><div><label>مقصد</label><input id="rt_dest"></div></div>
+<label>تاریخ شروع حمل</label><input id="rt_date" placeholder="1405/08/24">
+<label>ساعت شروع حمل (اختیاری)</label><input id="rt_time" type="time">
+<label>مبلغ کل کرایه (ریال)</label><input id="rt_fare" inputmode="numeric">
+<label>پیش‌کرایه (ریال)</label><input id="rt_pre" inputmode="numeric">
+<label>پس‌کرایه (ریال)</label><input id="rt_post" inputmode="numeric">
+<button class="primary" onclick="saveRoute()">ذخیره مشخصات بارنامه</button><div id="rmsg"></div></div></div></section>
+<section id="issue" class="section"><div class="card"><h2>🧾 صدور باربرگ واقعی</h2><p class="small">ورود (شامل کپچا) را خودتان در اپ رسمی انجام می‌دهید. پس از ورود، برنامه فرم‌ها را از روی اطلاعات ذخیره‌شده پر می‌کند و در مرحله تأیید نهایی می‌ایستد؛ تأیید و صدور نهایی با شماست. صدور فقط وقتی «انجام‌شده» حساب می‌شود که کد رهگیری را شما در برنامه ثبت کنید.</p><div class="status note">نوع و مشخصات فرستنده و گیرنده را به‌ترتیب در بخش «اطلاعات بارنامه حقیقی» تکمیل کنید.</div><div class="row"><div><label>شهر بارگیری</label><select id="api_origin_city"><option value="">انتخاب کنید</option></select></div><div><label>شهر تخلیه</label><select id="api_dest_city"><option value="">انتخاب کنید</option></select></div></div><div id="baseInfoStatus" class="status note" style="display:none">در حال دریافت خودکار اطلاعات مرجع…</div><div class="grid"><button class="primary" onclick="issueRealBol()">ارسال درخواست صدور</button><button class="secondary" onclick="connectUtcms()">ورود به اپ رسمی</button><button class="secondary" onclick="startRealTransport()">شروع حمل</button><button class="secondary" onclick="trackRealTransport()">ثبت موقعیت GPS</button></div><label>شماره رسید تحویل برای پایان حمل</label><input id="end_receipt_no" inputmode="numeric"><button class="danger" onclick="endRealTransport()">ثبت پایان حمل</button><div id="automationStatus" class="status note">تکمیل خودکار: هنوز اجرا نشده است.</div><div id="apiStatus" class="status note">هنوز درخواستی ارسال نشده است.</div><div id="traceCode" class="item">کد رهگیری: —</div></div></section>
+</main>
+
+<div id="modal"><div class="modalbox"><h2>✅ خلاصه اطلاعات حمل</h2><div id="summary"></div>
+<div class="status note"><b>با تأیید نهایی، درخواست صدور به سامانه UTCMS ارسال می‌شود.</b> صدور فقط پس از دریافت پاسخ موفق و کد رهگیری از سامانه قطعی است.</div>
+<div class="grid"><button class="secondary" onclick="closeModal()">بازگشت و ویرایش</button><button class="primary" onclick="finalConfirm()">تأیید اطلاعات حمل واقعی</button></div>
+<div id="finalmsg"></div></div></div>
+
+<footer>
+<button class="secondary" onclick="exportData()">⬇️ خروجی پشتیبان</button>
+<button class="danger" onclick="clearAll()">🗑️ پاک کردن اطلاعات</button>
+</footer>
+
+<script src="barbarg-tools.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fields={
+vehicle:['v_capacity','v_type','v_ins','v_active'],
+driver:['d_name','d_national','d_phone','d_job','d_rank'],
+cargo:['c_name','c_pack','c_weight','c_count','c_value','c_note','api_good_id','api_good_type','api_packing_id','api_insurance'],
+route:['bol_nature','s_type','s_name','s_family','s_national','s_phone','s_address','r_type','r_name','r_family','r_national','r_phone','r_address','rt_origin','rt_dest','rt_date','rt_time','rt_fare','rt_pre','rt_post']
+};
+function load(){
+ for(const k in fields){
+   let o={};
+   try {
+     if(window.BarbargNative){const rows=JSON.parse(window.BarbargNative.listLocalRecords(k)||'[]');if(rows.length)o=rows[0].data||{};}
+     else o=JSON.parse(localStorage.getItem('barbot_'+k)||'{}');
+   } catch(e) { o=JSON.parse(localStorage.getItem('barbot_'+k)||'{}'); }
+   fields[k].forEach(id=>{if(o[id]!==undefined)$(id).value=o[id]});
+ }
+ refreshCounts(); check();
+}
+function recordKey(k,o){
+ if(k==='vehicle')return [o.v_capacity,o.v_type].filter(Boolean).join('_').trim();
+ if(k==='driver')return String(o.d_national||'').trim();
+ return 'current';
+}
+function refreshCounts(){
+ if(!window.BarbargNative)return;
+ ['vehicle','driver'].forEach(k=>{
+  try{
+   const rows=JSON.parse(window.BarbargNative.listLocalRecords(k)||'[]');
+   const el=$(k==='vehicle'?'vmsg':'dmsg');
+   if(el)el.innerHTML='<div class="status ok">تعداد '+(k==='vehicle'?'خودروهای':'رانندگان')+' ذخیره‌شده: '+rows.length+'</div>';
+   const list=$(k==='vehicle'?'vehicleList':'driverList');
+   if(list){
+    list.innerHTML='';
+    rows.forEach(row=>{
+     const data=row.data||{};
+     const button=document.createElement('button');
+     button.className='secondary';
+     button.style.display='block';button.style.width='100%';button.style.margin='6px 0';
+     button.textContent=k==='vehicle'?('خودرو — '+(data.v_capacity||'')+' | '+(data.v_type||'')):(data.d_name||'راننده')+' — '+(data.d_national||row.key);
+     button.onclick=()=>{
+      fields[k].forEach(id=>{if($(id))$(id).value=data[id]||''});
+      check();
+     };
+     list.appendChild(button);
+    });
+   }
+  }catch(e){}
+ });
+}
+function save(k,msg){
+ const o={};fields[k].forEach(id=>o[id]=$(id).value.trim());
+ const key=recordKey(k,o);
+ if((k==='vehicle'||k==='driver')&&!key){$(msg).innerHTML='<div class="status bad">برای ذخیره، ظرفیت و نوع بارگیر یا کد ملی را وارد کنید.</div>';return;}
+ let ok=true;
+ if(window.BarbargNative){ok=window.BarbargNative.saveLocalRecord(k,key||'current',JSON.stringify(o));}
+ else localStorage.setItem('barbot_'+k,JSON.stringify(o));
+ $(msg).innerHTML='<div class="status '+(ok?'ok':'bad')+'">'+(ok?'✓ در بانک اطلاعاتی دستگاه ذخیره شد.':'ذخیره‌سازی ناموفق بود.')+'</div>';
+ refreshCounts();check();
+}
+function normalizeNationalCode(value){
+ return String(value||'')
+  .replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-0x06f0))
+  .replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-0x0660))
+  .replace(/[\s\u200c\u200e\u200f\u202a-\u202e]/g,'');
+}
+function saveVehicle(){save('vehicle','vmsg')} function saveDriver(){
+  const nationalInput=$('d_national');
+  nationalInput.value=normalizeNationalCode(nationalInput.value);
+  $('d_phone').value=BarbargTools.normalizeMobile($('d_phone').value);
+  const o=get('driver'),password=$('shared_password').value.trim(),key=recordKey('driver',o);
+  if(!/^\d{10}$/.test(o.d_national)){ $('dmsg').innerHTML='<div class="status bad">کد ملی باید دقیقاً ۱۰ رقم باشد.</div>';return; }
+  if(!BarbargTools.isValidNationalCode(o.d_national)){ $('dmsg').innerHTML='<div class="status bad">کد ملی معتبر نیست (رقم کنترل درست نیست). دوباره بررسی کنید.</div>';return; }
+  if(!BarbargTools.isValidMobile(o.d_phone)){ $('dmsg').innerHTML='<div class="status bad">شماره همراه معتبر نیست (باید مثل 09123456789 باشد).</div>';return; }
+  const hasShared=window.BarbargNative&&window.BarbargNative.hasSavedDriverPassword();
+  if(!hasShared&&!password){ $('dmsg').innerHTML='<div class="status bad">برای اولین بار، رمز مشترک رانندگان را وارد کنید.</div>';return; }
+  let ok=true;
+  if(window.BarbargNative){
+    ok=window.BarbargNative.saveLocalRecord('driver',key,JSON.stringify(o));
+    ok=window.BarbargNative.saveDriverCredentials(o.d_national,password)&&ok;
+  } else { localStorage.setItem('barbot_driver',JSON.stringify(o)); ok=false; }
+  if(ok){$('sharedPasswordBox').style.display='none';$('shared_password').value='';}
+  $('dmsg').innerHTML='<div class="status '+(ok?'ok':'bad')+'">'+(ok?'✓ مشخصات راننده ذخیره شد؛ رمز مشترک برای همه رانندگان استفاده می‌شود.':'ذخیره رمز امن ناموفق بود؛ نسخه اندروید برنامه را بررسی کنید.')+'</div>';
+  refreshCounts();check();
+}
+function saveCargo(){save('cargo','cmsg')} function saveRoute(){save('route','rmsg')}
+function showReceiverStep(){if(!$("s_name").value.trim()||!$("s_family").value.trim()||!$("s_phone").value.trim()||!$("s_address").value.trim()||($("s_type").value==="1"&&!$("s_national").value.trim())){alert("مشخصات الزامی فرستنده را کامل کنید.");return;}$("senderStep").style.display="none";$("receiverStep").style.display="block";$("routeStep").style.display="none";}
+function showSenderStep(){$("senderStep").style.display="block";$("receiverStep").style.display="none";$("routeStep").style.display="none";}
+function showRouteStep(){if(!$("r_name").value.trim()||!$("r_family").value.trim()||!$("r_phone").value.trim()||!$("r_address").value.trim()||($("r_type").value==="1"&&!$("r_national").value.trim())){alert("مشخصات الزامی گیرنده را کامل کنید.");return;}$("senderStep").style.display="none";$("receiverStep").style.display="none";$("routeStep").style.display="block";}
+function get(k){const o={};fields[k].forEach(id=>o[id]=$(id).value.trim());return o}
+function check(){
+ const v=get('vehicle'),d=get('driver'),c=get('cargo'),r=get('route');
+ const tests=[
+ ['خودرو: ظرفیت',!!v.v_capacity],['خودرو: نوع بارگیر',!!v.v_type],
+ ['راننده: نام',!!d.d_name],['راننده: کد ملی',!!d.d_national],['راننده: همراه',!!d.d_phone],
+ ['بار: نام کالا',!!c.c_name],['بار: نوع بسته‌بندی',!!c.c_pack],['بار: وزن/حجم',!!c.c_weight],
+ ['مسیر: فرستنده',!!sName(r)],['مسیر: گیرنده',!!rName(r)],['مسیر: مبدأ',!!r.rt_origin],['مسیر: مقصد',!!r.rt_dest],['تاریخ شروع حمل',!!r.rt_date]
+ ];
+ const checks=$('checks'); if(checks) checks.innerHTML=tests.map(x=>'<div class="status '+(x[1]?'ok':'bad')+'">'+(x[1]?'✓':'✕')+' '+x[0]+'</div>').join('');
+ return tests.every(x=>x[1]);
+}
+function sName(r){return r.s_name||r.s_family} function rName(r){return r.r_name||r.r_family}
+function go(id){document.querySelector('[data-s="'+id+'"]').click()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.s).classList.add('active');if(b.dataset.s==='review')check();if(b.dataset.s==='home'||b.dataset.s==='issue')renderAttempts();});
+function openConfirm(){
+ if(!check()){alert('بعضی اطلاعات ضروری ناقص است. موارد قرمز را تکمیل کنید.');return}
+ const v=get('vehicle'),d=get('driver'),c=get('cargo'),r=get('route');
+ $('summary').innerHTML=`
+ <div class="item"><b>🚚 مشخصات خودرو:</b> ${esc(v.v_capacity)} | ${esc(v.v_type)}</div>
+ <div class="item"><b>👤 راننده:</b> ${esc(d.d_name)} | کد ملی: ${esc(d.d_national)}</div>
+ <div class="item"><b>📦 بار:</b> ${esc(c.c_name)} | ${esc(c.c_pack)} | ${esc(c.c_weight)}</div>
+ <div class="item"><b>📍 مسیر:</b> ${esc(r.rt_origin)} ← ${esc(r.rt_dest)}</div>
+ <div class="item"><b>📅 تاریخ:</b> ${esc(r.rt_date)} ${esc(r.rt_time)}</div>
+ <div class="item"><b>💰 کرایه:</b> ${esc(r.rt_fare||'ثبت نشده')} ریال</div>`;
+ $('finalmsg').innerHTML='';$('modal').style.display='flex';
+}
+function esc(x){return String(x||'—').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function closeModal(){$('modal').style.display='none'}
+function finalConfirm(){
+ const stamp=new Date().toLocaleString('fa-IR');
+ localStorage.setItem('barbot_last_confirm',stamp);
+ closeModal();
+ issueRealBol();
+}
+function exportData(){
+ const out={};for(const k in fields)out[k]=get(k);
+ const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='barbarg-backup.json';a.click();URL.revokeObjectURL(a.href);
+}
+function clearAll(){if(confirm('همه اطلاعات ذخیره‌شده از این مرورگر پاک شود؟')){for(const k in fields)localStorage.removeItem('barbot_'+k);location.reload()}}
+function apiStatus(ok,msg,trace){const el=$('apiStatus');if(el){el.className='status '+(ok?'ok':'bad');el.textContent=msg||'';}const dash=$('dashboardApi');if(dash)dash.textContent=msg||'';if(trace){const t=$('traceCode');if(t)t.textContent='کد رهگیری: '+trace;const d=$('dashboardTrace');if(d)d.textContent=trace;}}
+function parseList(raw){let x=raw;try{if(typeof x==='string')x=JSON.parse(x);if(x&&typeof x.d==='string')x=JSON.parse(x.d);else if(x&&x.d!==undefined)x=x.d;}catch(e){return [];}if(Array.isArray(x))return x;if(x&&Array.isArray(x.KeyValueCnt))return x.KeyValueCnt;if(x&&Array.isArray(x.Items))return x.Items;return [];}
+function fillSelect(id,items,kind){const el=$(id);if(!el)return;const old=el.value;el.innerHTML='<option value="">انتخاب کنید</option>';items.forEach(x=>{let key,label;if(kind==='provinceCities'){key=x.CITYCODE||x.CityCode||x.Key;label=(x.CITYDESC||x.CityDesc||x.Value||'')+(x.PROVINCEDESC?' — '+x.PROVINCEDESC:'');}else{key=x.Key||x.GoodID||x.ID||x.Id;label=x.Value||x.GoodName||x.Description||x.Name||String(key||'');}if(key!==undefined&&key!==null&&String(key)!==''){const o=document.createElement('option');o.value=String(key);o.textContent=String(label);el.appendChild(o);}});if(old)el.value=old;}
+window.onBaseInfo=function(raw){try{const r=typeof raw==='string'?JSON.parse(raw):raw;if(!r.success){$('baseInfoStatus').className='status bad';$('baseInfoStatus').textContent=r.kind+': '+r.data;return;}const rows=parseList(r.data);if(r.kind==='loadingTypes')fillSelect('v_type',rows,r.kind);if(r.kind==='goods')fillSelect('api_good_id',rows,r.kind);if(r.kind==='goodTypes')fillSelect('api_good_type',rows,r.kind);if(r.kind==='packingTypes')fillSelect('api_packing_id',rows,r.kind);if(r.kind==='provinceCities'){fillSelect('api_origin_city',rows,r.kind);fillSelect('api_dest_city',rows,r.kind);}$('baseInfoStatus').className='status ok';$('baseInfoStatus').textContent='فهرست '+r.kind+' دریافت شد: '+rows.length+' مورد.';}catch(e){$('baseInfoStatus').className='status bad';$('baseInfoStatus').textContent='خطا در خواندن فهرست: '+e.message;}};
+function openOfficialBarbarg(){if(!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}window.BarbargNative.openOfficialBarbarg();}
+function enableAutomation(){if(!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}window.BarbargNative.enableAutomation();}
+function pollAutomationStatus(){if(!window.BarbargNative||typeof window.BarbargNative.getAutomationStatus!=='function')return;try{const a=JSON.parse(window.BarbargNative.getAutomationStatus());const el=$('automationStatus');if(el){el.className='status '+(a.enabled?'ok':'note');el.textContent=(a.enabled?'سرویس فعال است — ':'سرویس غیرفعال است — ')+(a.message||'');if(a.screen&&a.stage==='unmatched_screen')el.title=a.screen;}}catch(e){}}
+if(!window.automationStatusTimer)window.automationStatusTimer=setInterval(pollAutomationStatus,1200);
+function connectUtcms(){if(!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}const d=get('driver');if(!d.d_national||!d.d_phone){apiStatus(false,'ابتدا کد ملی و شماره همراه راننده را در بخش راننده وارد و ذخیره کنید');return;}apiStatus(true,'در حال بازکردن صفحه ورود رسمی باربرگ…');window.BarbargNative.connectService(d.d_national,d.d_phone);}
+function refreshBaseInfo(){if(!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}$('baseInfoStatus').textContent='در حال دریافت فهرست‌های رسمی…';['goodTypes','loadingTypes','packingTypes','goods','provinceCities'].forEach(k=>window.BarbargNative.loadBaseInfo(k));}
+function renderHistory(){if(!window.BarbargNative)return;try{const rows=JSON.parse(window.BarbargNative.getBolHistory()||'[]'),host=$('dashboardHistory');if(!host)return;const latest=rows.find(x=>x.status==='ISSUED');if(latest){$('dashboardTrace').textContent=latest.traceCode;$('traceCode').textContent='کد رهگیری: '+latest.traceCode;}host.innerHTML='<div class="status ok">صدور با کد رهگیری ثبت‌شده: '+rows.filter(x=>x.status==='ISSUED').length+'</div><div class="status bad">درخواست ناموفق: '+rows.filter(x=>x.status==='FAILED').length+'</div>';rows.slice(0,10).forEach(x=>{const el=document.createElement('div');el.className='item';el.textContent=(x.status==='ISSUED'?'کد رهگیری ثبت شد':'ناموفق')+' | '+(x.traceCode.startsWith('FAILED-')?'بدون کد رهگیری':x.traceCode)+' | '+new Date(x.createdAt).toLocaleString('fa-IR');host.appendChild(el);});}catch(e){}}
+window.onNativeResult=function(raw){try{const r=typeof raw==='string'?JSON.parse(raw):raw;apiStatus(r.success,r.message,r.traceCode);renderHistory();if(r.success&&r.message.indexOf('شروع حمل')>=0){if(window.bolTrackTimer)clearInterval(window.bolTrackTimer);window.bolTrackTimer=setInterval(()=>{if(window.BarbargNative)window.BarbargNative.sendTrack()},60000);}if(r.success&&r.message.indexOf('پایان حمل')>=0&&window.bolTrackTimer){clearInterval(window.bolTrackTimer);window.bolTrackTimer=null;}}catch(e){apiStatus(false,'پاسخ برنامه قابل خواندن نیست');}};
+function issueRealBol(){const v=get('vehicle'),d=get('driver'),c=get('cargo'),r=get('route'),num=x=>Number(String(x||'').replace(/,/g,'').trim());const req=[['کد ملی راننده',d.d_national],['موبایل راننده',d.d_phone],['فرستنده',r.s_name],['گیرنده',r.r_name],['مبدأ',r.rt_origin],['مقصد',r.rt_dest],['کالا',c.api_good_id],['گروه کالا',c.api_good_type],['بسته‌بندی',c.api_packing_id],['وزن کیلوگرم',c.c_weight],['مقدار/تعداد',c.c_count],['کرایه',r.rt_fare],['شهر بارگیری',$('api_origin_city').value],['شهر تخلیه',$('api_dest_city').value]];if(!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}const refLabels=['کالا','گروه کالا','بسته‌بندی','شهر بارگیری','شهر تخلیه'];const missing=req.filter(x=>!refLabels.includes(x[0])&&!String(x[1]||'').trim()).map(x=>x[0]);if(missing.length){apiStatus(false,'اطلاعات ضروری ناقص است: '+missing.join('، '));return;}const missingRefs=req.filter(x=>refLabels.includes(x[0])&&!String(x[1]||'').trim()).map(x=>x[0]);if(missingRefs.length){if(!d.d_national||!d.d_phone){apiStatus(false,'برای دریافت خودکار اطلاعات مرجع، کد ملی و شماره همراه ثبت‌شده راننده را تکمیل کنید.');return;}apiStatus(true,'در حال بازکردن صفحه ورود رسمی باربرگ…');window.BarbargNative.connectService(d.d_national,d.d_phone);return;}const weight=num(c.c_weight),qty=num(c.c_count),fare=num(r.rt_fare);if(weight<=0||qty<=0||fare<0){apiStatus(false,'مقادیر عددی سریال، وزن، مقدار و کرایه معتبر نیستند');return;}const bol={DriverNationalCode:d.d_national,SenderType:num(r.s_type||1),SenderName:r.s_name,SenderLastName:r.s_family||'',SenderNationalID:r.s_national||'',SenderMobile:r.s_phone||'',SenderAddress:r.s_address||r.rt_origin,SenderCityCode:$('api_origin_city').value,RecieverType:num(r.r_type||1),RecieverName:r.r_name,RecieverLastName:r.r_family||'',RecieverNationalID:r.r_national||'',RecieverMobile:r.r_phone||'',RecieverAddress:r.r_address||r.rt_dest,RecieverCityCode:$('api_dest_city').value,Freightage:fare,PreFreightage:num(r.rt_pre),FreightageTax:0,CompanyCommission:0,ITServiceCost:0,InfoServiceCost:0,IssuerNaCode:d.d_national,IssuerMobile:d.d_phone,IssueDate:new Date().toISOString(),LoadingPlaceCityCode:$('api_origin_city').value,LoadingPlaceAddress:r.rt_origin,OffLoadingPlaceCityCode:$('api_dest_city').value,OffLoadingPlaceAddress:r.rt_dest,Goods:{BOLGoodCnt:[{GoodID:num(c.api_good_id),WeightKg:weight,Value:qty,PackingTypeID:num(c.api_packing_id),GoodtypeID:num(c.api_good_type),Description:c.c_note||''}]},TotalAmountPayment:fare+num(c.api_insurance),InsuranceCosts:num(c.api_insurance),DriverMobile:d.d_phone,DriverName:d.d_name,GoodName:c.c_name,GoodTypeName:$('api_good_type').selectedOptions[0]?.textContent||'',PackingTypeName:$('api_packing_id').selectedOptions[0]?.textContent||'',CargoValue:num(c.c_value),TransportDate:r.rt_date,TransportTime:r.rt_time,LoadingCityName:$('api_origin_city').selectedOptions[0]?.textContent||'',OffLoadingCityName:$('api_dest_city').selectedOptions[0]?.textContent||'',SenderTypeName:r.s_type==='1'?'حقیقی':'حقوقی',RecieverTypeName:r.r_type==='1'?'حقیقی':'حقوقی'};bol.Goods.BOLGoodCnt[0].GoodName=c.c_name;bol.Goods.BOLGoodCnt[0].CargoValue=num(c.c_value);const vr=BarbargTools.validateBol(bol);if(vr.errors.length){apiStatus(false,'پیش از صدور باید اصلاح شود: '+vr.errors.join('، '));return;}apiStatus(true,(vr.warnings.length?'هشدار: '+vr.warnings.join('، ')+' — ':'')+'اطلاعات بررسی شد؛ در حال آغاز تکمیل خودکار در اپ رسمی. تأیید و صدور نهایی را خودتان در اپ رسمی انجام می‌دهید.');window.BarbargNative.issueBol(JSON.stringify(bol));}
+function startRealTransport(){if(window.BarbargNative)window.BarbargNative.startTransport();else apiStatus(false,'اتصال بومی فعال نیست')}
+function trackRealTransport(){if(window.BarbargNative)window.BarbargNative.sendTrack();else apiStatus(false,'اتصال بومی فعال نیست')}
+function endRealTransport(){const no=Number(($('end_receipt_no').value||'').trim());if(!Number.isInteger(no)||no<=0){apiStatus(false,'شماره رسید معتبر نیست');return}if(window.BarbargNative)window.BarbargNative.endTransport(no,Math.floor(Date.now()/1000));else apiStatus(false,'اتصال بومی فعال نیست')}
+
+/* ---------- import from Excel / CSV ---------- */
+let pendingImport=null;
+const COL_LABELS={d_name:'نام و نام خانوادگی',d_national:'کد ملی',d_phone:'شماره همراه'};
+function existingDriverCodes(){try{return window.BarbargNative?JSON.parse(window.BarbargNative.listLocalRecords('driver')||'[]').map(r=>r.key):[];}catch(e){return [];}}
+function addLine(box,cls,text){const d=document.createElement('div');d.className='status '+cls;d.textContent=text;box.appendChild(d);}
+async function onImportFile(ev){
+ const f=ev.target.files&&ev.target.files[0];const box=$('importPreview');box.innerHTML='';$('importCommit').style.display='none';pendingImport=null;
+ if(!f)return;
+ addLine(box,'note','در حال خواندن فایل…');
+ try{
+  const rows=/\.xlsx$/i.test(f.name)?await BarbargTools.parseXlsx(await f.arrayBuffer()):BarbargTools.parseCsv(await f.text());
+  const res=BarbargTools.mapDriverRows(rows,existingDriverCodes());
+  box.innerHTML='';
+  if(res.missingColumns.length){addLine(box,'bad','ستون‌های لازم پیدا نشد: '+res.missingColumns.map(k=>COL_LABELS[k]).join('، ')+'. ردیف اول فایل باید عنوان ستون‌ها باشد.');return;}
+  addLine(box,res.records.length?'ok':'bad','آمادهٔ ذخیره: '+res.records.length+' راننده — ردشده: '+res.rejected.length);
+  res.records.filter(x=>x.warnings.length).slice(0,10).forEach(x=>addLine(box,'note','ردیف '+x.line+': '+x.warnings.join('، ')));
+  res.rejected.slice(0,30).forEach(x=>addLine(box,'bad','ردیف '+x.line+': '+x.reason));
+  if(res.rejected.length>30)addLine(box,'note','… و '+(res.rejected.length-30)+' ردیف ردشدهٔ دیگر');
+  if(res.records.length){pendingImport=res.records;$('importCommit').style.display='block';}
+ }catch(e){box.innerHTML='';addLine(box,'bad',e&&e.message?e.message:'خواندن فایل ناموفق بود');}
+}
+function commitImport(){
+ if(!pendingImport||!window.BarbargNative){apiStatus(false,'پل ارتباطی بومی فعال نیست');return;}
+ let saved=0,failed=0;
+ pendingImport.forEach(x=>{
+  const r=x.rec,o={d_name:r.d_name,d_national:r.d_national,d_phone:r.d_phone,d_job:'',d_rank:''};
+  if(window.BarbargNative.saveLocalRecord('driver',r.d_national,JSON.stringify(o)))saved++;else failed++;
+  if(r.v_capacity&&r.v_type){const v={v_capacity:r.v_capacity,v_type:r.v_type,v_plate:r.v_plate||'',v_ins:'',v_active:''};window.BarbargNative.saveLocalRecord('vehicle',[r.v_capacity,r.v_type].join('_'),JSON.stringify(v));}
+ });
+ pendingImport=null;$('importCommit').style.display='none';
+ const box=$('importPreview');box.innerHTML='';addLine(box,failed?'bad':'ok','ذخیره شد: '+saved+(failed?' — ناموفق: '+failed:''));
+ $('importFile').value='';refreshCounts();
+}
+
+/* ---------- issuance attempts: honest statuses, trace code confirmation ---------- */
+const ATTEMPT_LABELS={STARTED:'شروع شده؛ هنوز در اپ رسمی تأیید نشده',AWAITING_FINAL_CONFIRM:'فرم پر شد؛ تأیید نهایی با شما در اپ رسمی است',ISSUED:'کد رهگیری ثبت شد',CANCELLED:'لغو شد',FAILED:'ناموفق'};
+function renderAttempts(){
+ const host=$('attemptsBox');if(!host||!window.BarbargNative)return;
+ let rows=[];try{rows=JSON.parse(window.BarbargNative.getAttempts()||'[]');}catch(e){}
+ const current=window.BarbargNative.getCurrentFingerprint?window.BarbargNative.getCurrentFingerprint():'';
+ const suggested=window.BarbargNative.getSuggestedTrace?window.BarbargNative.getSuggestedTrace():'';
+ host.innerHTML='';
+ if(!rows.length){addLine(host,'note','هنوز صدوری شروع نشده است.');return;}
+ rows.slice(0,15).forEach(a=>{
+  const item=document.createElement('div');item.className='item';
+  const head=document.createElement('div');head.textContent=(ATTEMPT_LABELS[a.status]||a.status)+(a.traceCode?' | کد رهگیری: '+a.traceCode:'')+' | '+new Date(a.updatedAt).toLocaleString('fa-IR');
+  const sum=document.createElement('div');sum.className='small';sum.textContent=a.summary||'';
+  item.appendChild(head);item.appendChild(sum);
+  if(a.status==='STARTED'||a.status==='AWAITING_FINAL_CONFIRM'){
+   if(suggested&&a.fingerprint===current){
+    const b=document.createElement('button');b.className='primary';b.textContent='کد '+suggested+' را در اپ رسمی دیده‌ام؛ ثبت شود';
+    b.onclick=()=>recordTrace(a.fingerprint,suggested,'suggested_confirmed');item.appendChild(b);
+   }
+   const inp=document.createElement('input');inp.inputMode='numeric';inp.placeholder='کد رهگیری را از اپ رسمی وارد کنید';item.appendChild(inp);
+   const ok=document.createElement('button');ok.className='secondary';ok.textContent='ثبت کد رهگیری';ok.onclick=()=>recordTrace(a.fingerprint,inp.value,'manual');item.appendChild(ok);
+   const cancel=document.createElement('button');cancel.className='danger';cancel.textContent='لغو این تلاش (در اپ رسمی ثبت نشد)';
+   cancel.onclick=()=>{if(window.BarbargNative.cancelAttempt(a.fingerprint)){apiStatus(true,'تلاش لغو شد.');renderAttempts();}};item.appendChild(cancel);
+  }
+  host.appendChild(item);
+ });
+}
+function recordTrace(fp,code,source){
+ const digits=BarbargTools.normalizeDigits(code).replace(/\D/g,'');
+ if(digits.length<6||digits.length>20){apiStatus(false,'کد رهگیری باید ۶ تا ۲۰ رقم باشد؛ همان را که اپ رسمی نشان می‌دهد وارد کنید.');return;}
+ if(window.BarbargNative.recordTraceCode(fp,digits,source)){apiStatus(true,'کد رهگیری ثبت شد.',digits);renderAttempts();renderHistory();}
+ else apiStatus(false,'ثبت نشد: این کد قبلاً برای باربرگ دیگری ثبت شده یا این تلاش دیگر فعال نیست.');
+}
+function showDiagnostics(){const t=$('diagBox');if(t&&window.BarbargNative&&window.BarbargNative.getDiagnostics)t.value=window.BarbargNative.getDiagnostics()||'هنوز گزارشی ثبت نشده است.';}
+
+function initializeNativeBridge(attempt=0){
+ const available=!!(window.BarbargNative&&typeof window.BarbargNative.listLocalRecords==='function');
+ if(available){
+  apiStatus(true,'پل بومی اندروید متصل است؛ احراز هویت UTCMS هنوز انجام نشده است.');
+  load();renderHistory();renderAttempts();
+  return;
+ }
+ if(attempt<20){setTimeout(()=>initializeNativeBridge(attempt+1),250);return;}
+ apiStatus(false,'پل بومی اندروید در این صفحه در دسترس نیست. این نسخه احتمالاً خارج از WebView برنامه یا با APK ناسازگار اجرا شده است.');
+ load();renderHistory();
+}
+document.addEventListener('DOMContentLoaded',()=>initializeNativeBridge());
+if(document.readyState!=='loading')initializeNativeBridge();
+</script>
+</body></html>
